@@ -1,0 +1,42 @@
+{
+  "name": "@nudge/api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev":   "tsx watch src/server.ts",
+    "build": "tsc --project tsconfig.json",
+    "start": "node dist/server.js",
+    "lint":  "eslint src --ext .ts"
+  },
+  "dependencies": {
+    "fastify":                    "^4.27.0",
+    "@fastify/cors":              "^9.0.1",
+    "@fastify/helmet":            "^11.1.1",
+    "@fastify/rate-limit":        "^9.1.0",
+    "@fastify/jwt":               "^8.0.1",
+    "@fastify/swagger":           "^8.14.0",
+    "@fastify/swagger-ui":        "^4.0.0",
+    "@fastify/multipart":         "^8.3.0",
+    "@prisma/client":             "^5.14.0",
+    "zod":                        "^3.23.8",
+    "@t3-oss/env-core":           "^0.10.1",
+    "bcryptjs":                   "^2.4.3",
+    "ioredis":                    "^5.4.1",
+    "bullmq":                     "^5.7.14",
+    "axios":                      "^1.7.2",
+    "dayjs":                      "^1.11.11",
+    "nanoid":                     "^5.0.7",
+    "pino":                       "^9.2.0",
+    "pino-pretty":                "^11.2.1",
+    "@aws-sdk/client-s3":         "^3.600.0",
+    "@aws-sdk/s3-request-presigner":"^3.600.0",
+    "resend":                     "^3.3.0"
+  },
+  "devDependencies": {
+    "typescript":       "^5.4.0",
+    "@types/node":      "^20.0.0",
+    "@types/bcryptjs":  "^2.4.6",
+    "tsx":              "^4.15.6",
+    "prisma":           "^5.14.0"
+  }
+}

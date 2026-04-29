@@ -1,0 +1,5 @@
+export { default as HeroSection } from './HeroSection'
+export { default as SectorsSection } from './SectorsSection'
+export { default as FeaturesSection } from './FeaturesSection'
+export { default as HowItWorksSection } from './HowItWorksSection'
+export { StatsSection, TestimonialsSection, PricingSection, CtaSection, FooterComponent } from './others'
