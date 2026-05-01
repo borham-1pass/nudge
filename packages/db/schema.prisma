@@ -155,7 +155,7 @@ model Tenant {
   slug          String       @unique // subdomain: slug.nudge.app
   customDomain  String?      @unique
   vertical      Vertical     @default(OTHER)
-  plan          TenantPlan   @default(TRIAL)
+  plan          TenantPlan   @default(STARTER)
   status        TenantStatus @default(TRIAL)
   trialEndsAt   DateTime?
 

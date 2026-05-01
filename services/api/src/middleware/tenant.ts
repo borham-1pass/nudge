@@ -10,7 +10,7 @@ export async function tenantMiddleware(
   reply: FastifyReply,
 ) {
   // Skip for public routes
-  const publicPaths = ['/health', '/api/v1/auth', '/api/v1/webhooks']
+  const publicPaths = ['/health', '/docs', '/api/v1/auth', '/api/v1/webhooks']
   if (publicPaths.some((p) => req.url.startsWith(p))) return
 
   const tenantHeader = req.headers['x-tenant-id'] as string | undefined

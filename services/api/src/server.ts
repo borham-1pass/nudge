@@ -5,24 +5,28 @@ import rateLimit from '@fastify/rate-limit'
 import jwt from '@fastify/jwt'
 import swagger from '@fastify/swagger'
 import swaggerUI from '@fastify/swagger-ui'
-import { PrismaClient } from '@prisma/client'
-import Redis from 'ioredis'
+
+// Singleton clients — imported first to avoid circular deps
+import { prisma } from './lib/prisma'
+import { redis }  from './lib/redis'
+
+// Re-export so existing route/service imports still work
+export { prisma, redis }
 
 // Routes
-import authRoutes from './routes/auth'
-import bookingRoutes from './routes/bookings'
-import clientRoutes from './routes/clients'
+import authRoutes       from './routes/auth'
+import bookingRoutes    from './routes/bookings'
+import clientRoutes     from './routes/clients'
 import membershipRoutes from './routes/memberships'
-import paymentRoutes from './routes/payments'
-import serviceRoutes from './routes/services'
-import staffRoutes from './routes/staff'
-import reportRoutes from './routes/reports'
-import tenantRoutes from './routes/tenants'
-import webhookRoutes from './routes/webhooks'
+import paymentRoutes    from './routes/payments'
+import serviceRoutes    from './routes/services'
+import staffRoutes      from './routes/staff'
+import reportRoutes     from './routes/reports'
+import tenantRoutes     from './routes/tenants'
+import webhookRoutes    from './routes/webhooks'
 
 // Middleware
 import { tenantMiddleware } from './middleware/tenant'
-import { authMiddleware } from './middleware/auth'
 
 // ────────────────────────────────────────────────────
 const app = Fastify({
@@ -34,20 +38,6 @@ const app = Fastify({
   },
 })
 
-// Prisma
-export const prisma = new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['query', 'error'] : ['error'],
-})
-
-// Redis
-export const redis = new Redis({
-  host:      process.env.REDIS_HOST || 'localhost',
-  port:      Number(process.env.REDIS_PORT) || 6379,
-  password:  process.env.REDIS_PASSWORD,
-  tls:       process.env.NODE_ENV === 'production' ? {} : undefined,
-  lazyConnect: true,
-})
-
 async function buildServer() {
 
   // ── Plugins ──────────────────────────────────────────
@@ -57,14 +47,14 @@ async function buildServer() {
   })
 
   await app.register(cors, {
-    origin:      process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
+    origin:      process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3003'],
     credentials: true,
     methods:     ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   })
 
   await app.register(rateLimit, {
-    max:       100,
-    timeWindow:'1 minute',
+    max:          100,
+    timeWindow:   '1 minute',
     redis,
     keyGenerator: (req) => `${req.headers['x-tenant-id'] || 'global'}:${req.ip}`,
   })
@@ -74,18 +64,18 @@ async function buildServer() {
     sign:   { expiresIn: '7d' },
   })
 
-  // ── Swagger ───────────────────────────────────────────
+  // ── Swagger (dev only) ────────────────────────────────
   if (process.env.NODE_ENV !== 'production') {
     await app.register(swagger, {
       openapi: {
         info: { title: 'Nudge API', description: 'Nudge Booking & Membership Platform API', version: '1.0.0' },
         tags: [
-          { name: 'auth', description: 'Authentication' },
-          { name: 'bookings', description: 'Booking management' },
-          { name: 'clients', description: 'Client management' },
+          { name: 'auth',        description: 'Authentication' },
+          { name: 'bookings',    description: 'Booking management' },
+          { name: 'clients',     description: 'Client management' },
           { name: 'memberships', description: 'Membership management' },
-          { name: 'payments', description: 'Payment processing' },
-          { name: 'reports', description: 'Analytics & reports' },
+          { name: 'payments',    description: 'Payment processing' },
+          { name: 'reports',     description: 'Analytics & reports' },
         ],
       },
     })
@@ -94,7 +84,7 @@ async function buildServer() {
 
   // ── Decorators ────────────────────────────────────────
   app.decorate('prisma', prisma)
-  app.decorate('redis', redis)
+  app.decorate('redis',  redis)
 
   // ── Hooks ─────────────────────────────────────────────
   app.addHook('onRequest', tenantMiddleware)
@@ -107,7 +97,6 @@ async function buildServer() {
   }))
 
   // ── Routes ────────────────────────────────────────────
-  const v1 = { prefix: '/api/v1' }
   await app.register(authRoutes,       { prefix: '/api/v1/auth' })
   await app.register(tenantRoutes,     { prefix: '/api/v1/tenants' })
   await app.register(bookingRoutes,    { prefix: '/api/v1/bookings' })
@@ -124,7 +113,8 @@ async function buildServer() {
 
 async function start() {
   try {
-    await redis.connect()
+    // Connect Redis only if not already connected by a plugin (e.g. rate-limit)
+    if (redis.status === 'wait') await redis.connect()
     await prisma.$connect()
     app.log.info('✅ Database connected')
     app.log.info('✅ Redis connected')

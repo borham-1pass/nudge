@@ -1,23 +1,26 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { motion, useInView, useAnimation } from 'framer-motion'
-import { Player } from '@lottiefiles/react-lottie-player'
+import { useRef } from 'react'
+import { motion } from 'framer-motion'
 import { ArrowLeft, Play, Star, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
-import CountUp from 'react-countup'
-import { useInView as useInViewIO } from 'react-intersection-observer'
+import dynamic from 'next/dynamic'
+import { useInView } from 'react-intersection-observer'
 
+// CountUp must be dynamically imported — it's browser-only
+const CountUp = dynamic(() => import('react-countup'), { ssr: false })
+
+// Framer Motion variant — starts visible, slides up subtly
 const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 32 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1], delay },
+  initial:    { opacity: 1, y: 16 },
+  animate:    { opacity: 1, y: 0 },
+  transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const, delay },
 })
 
 const stats = [
-  { num: 10000, suffix: '+', label: 'مشروع يستخدم nudge' },
+  { num: 10000,  suffix: '+', label: 'مشروع يستخدم nudge' },
   { num: 800000, suffix: '+', label: 'اشتراك تم إدارته' },
-  { num: 91, suffix: '%', label: 'من الفواتير اونلاين' },
+  { num: 91,     suffix: '%', label: 'من الفواتير اونلاين' },
 ]
 
 const badges = [
@@ -27,7 +30,7 @@ const badges = [
 ]
 
 export default function HeroSection() {
-  const [ref, inView] = useInViewIO({ threshold: 0.3, triggerOnce: true })
+  const [ref, inView] = useInView({ threshold: 0.3, triggerOnce: true })
 
   return (
     <section className="relative min-h-screen flex items-center mesh-bg overflow-hidden pt-20">
@@ -47,20 +50,20 @@ export default function HeroSection() {
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
 
-          {/* Left — Content */}
+          {/* Content column */}
           <div className="text-center lg:text-right">
 
             {/* Badge */}
             <motion.div {...fadeUp(0)} className="inline-flex items-center gap-2 mb-6">
               <span className="section-label">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent-400 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-400 animate-pulse inline-block" />
                 برنامج الكاشير الأول للخدمات في السعودية
               </span>
             </motion.div>
 
             {/* Headline */}
             <motion.h1
-              {...fadeUp(0.1)}
+              {...fadeUp(0.08)}
               className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.1] tracking-tight mb-6"
             >
               أكثر بدون{' '}
@@ -69,14 +72,14 @@ export default function HeroSection() {
 
             {/* Sub */}
             <motion.p
-              {...fadeUp(0.2)}
+              {...fadeUp(0.16)}
               className="text-lg sm:text-xl text-neutral-400 leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0"
             >
               برنامج nudge لإدارة الحجوزات والاشتراكات. يوفر لك موقع إلكتروني، مدفوعات اونلاين، واتساب أوتوماتيك، وتقارير أداء مشروعك.
             </motion.p>
 
             {/* Feature badges */}
-            <motion.div {...fadeUp(0.3)} className="flex flex-wrap gap-2 justify-center lg:justify-end mb-8">
+            <motion.div {...fadeUp(0.22)} className="flex flex-wrap gap-2 justify-center lg:justify-end mb-8">
               {badges.map((b) => (
                 <span key={b} className="text-xs font-medium text-accent-400 bg-accent-400/10 border border-accent-400/20 px-3 py-1.5 rounded-full">
                   {b}
@@ -86,7 +89,7 @@ export default function HeroSection() {
 
             {/* CTAs */}
             <motion.div
-              {...fadeUp(0.4)}
+              {...fadeUp(0.28)}
               className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-end"
             >
               <Link href="/register" className="btn-primary text-base py-3.5 px-7 group">
@@ -102,13 +105,10 @@ export default function HeroSection() {
             </motion.div>
 
             {/* Social proof */}
-            <motion.div {...fadeUp(0.5)} className="flex items-center gap-4 mt-8 justify-center lg:justify-end">
+            <motion.div {...fadeUp(0.34)} className="flex items-center gap-4 mt-8 justify-center lg:justify-end">
               <div className="flex -space-x-2 space-x-reverse">
                 {['🧔‍♂️', '👩‍💼', '👨‍🦱', '👩‍🦰', '🧑‍💻'].map((emoji, i) => (
-                  <div
-                    key={i}
-                    className="w-9 h-9 rounded-full bg-dark-surface2 border-2 border-dark-bg flex items-center justify-center text-base"
-                  >
+                  <div key={i} className="w-9 h-9 rounded-full bg-dark-surface2 border-2 border-dark-bg flex items-center justify-center text-base">
                     {emoji}
                   </div>
                 ))}
@@ -125,26 +125,25 @@ export default function HeroSection() {
             </motion.div>
           </div>
 
-          {/* Right — Lottie / Dashboard mockup */}
+          {/* Dashboard mockup column */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 40 }}
+            initial={{ opacity: 1, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] as const, delay: 0.15 }}
             className="relative"
           >
             {/* Main card */}
             <div className="relative rounded-3xl overflow-hidden border-animated">
               <div className="card-dark rounded-3xl p-1">
-                {/* Dashboard preview mockup */}
                 <DashboardMockup />
               </div>
             </div>
 
             {/* Floating stat cards */}
             <motion.div
-              initial={{ opacity: 0, x: 40 }}
+              initial={{ opacity: 1, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.8, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ delay: 0.5, duration: 0.5 }}
               className="absolute -left-6 top-12 glass rounded-2xl px-4 py-3 shadow-card-dark animate-float"
             >
               <p className="text-xs text-neutral-400 mb-1">إيرادات اليوم</p>
@@ -153,9 +152,9 @@ export default function HeroSection() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, x: -40 }}
+              initial={{ opacity: 1, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ delay: 0.65, duration: 0.5 }}
               className="absolute -right-4 bottom-20 glass rounded-2xl px-4 py-3 shadow-card-dark animate-float"
               style={{ animationDelay: '1.5s' }}
             >
@@ -168,9 +167,9 @@ export default function HeroSection() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, y: 40 }}
+              initial={{ opacity: 1, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.2, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ delay: 0.8, duration: 0.5 }}
               className="absolute left-1/2 -translate-x-1/2 -bottom-6 glass rounded-2xl px-5 py-3 shadow-card-dark animate-float"
               style={{ animationDelay: '0.7s' }}
             >
@@ -189,7 +188,7 @@ export default function HeroSection() {
 
         {/* Stats bar */}
         <motion.div
-          {...fadeUp(0.6)}
+          {...fadeUp(0.4)}
           ref={ref}
           className="mt-24 grid grid-cols-3 gap-6 pt-12 border-t border-dark-border"
         >
@@ -214,7 +213,7 @@ export default function HeroSection() {
   )
 }
 
-// ── Dashboard mockup ──────────────────────────────
+// ── Dashboard mockup ──────────────────────────────────────────
 function DashboardMockup() {
   return (
     <div className="bg-dark-surface1 rounded-[22px] overflow-hidden" style={{ aspectRatio: '4/3' }}>
@@ -241,9 +240,9 @@ function DashboardMockup() {
         {/* Summary cards */}
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'الحجوزات اليوم', val: '24', color: 'text-brand-400', bg: 'bg-brand-500/10' },
-            { label: 'الإيرادات', val: '3,240', color: 'text-accent-400', bg: 'bg-accent-400/10' },
-            { label: 'الاشتراكات', val: '187', color: 'text-purple-400', bg: 'bg-purple-500/10' },
+            { label: 'الحجوزات اليوم', val: '24',   color: 'text-brand-400',  bg: 'bg-brand-500/10' },
+            { label: 'الإيرادات',       val: '3,240', color: 'text-accent-400', bg: 'bg-accent-400/10' },
+            { label: 'الاشتراكات',      val: '187',   color: 'text-purple-400', bg: 'bg-purple-500/10' },
           ].map((c) => (
             <div key={c.label} className={`${c.bg} rounded-xl p-2.5`}>
               <p className={`text-base font-black ${c.color}`}>{c.val}</p>
@@ -261,7 +260,7 @@ function DashboardMockup() {
                 key={i}
                 initial={{ height: 0 }}
                 animate={{ height: `${h}%` }}
-                transition={{ delay: 0.5 + i * 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ delay: 0.3 + i * 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] as const }}
                 className={`flex-1 rounded-md ${i === 6 ? 'bg-brand-500' : 'bg-brand-500/30'}`}
               />
             ))}
@@ -271,19 +270,13 @@ function DashboardMockup() {
         {/* Booking list */}
         <div className="space-y-1.5">
           {[
-            { name: 'محمد العتيبي', service: 'تدريب شخصي', time: '10:00', status: 'confirmed' },
-            { name: 'سارة الغامدي', service: 'كيراتين', time: '11:30', status: 'pending' },
-            { name: 'فهد الحربي', service: 'تدليك رياضي', time: '02:00', status: 'confirmed' },
+            { name: 'محمد العتيبي', service: 'تدريب شخصي',  time: '10:00', status: 'confirmed' },
+            { name: 'سارة الغامدي', service: 'كيراتين',      time: '11:30', status: 'pending' },
+            { name: 'فهد الحربي',   service: 'تدليك رياضي', time: '02:00', status: 'confirmed' },
           ].map((b, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.8 + i * 0.1 }}
-              className="flex items-center justify-between bg-dark-surface2 rounded-lg px-2.5 py-2"
-            >
+            <div key={i} className="flex items-center justify-between bg-dark-surface2 rounded-lg px-2.5 py-2">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-brand-500/20 flex items-center justify-center text-xs">
+                <div className="w-6 h-6 rounded-full bg-brand-500/20 flex items-center justify-center text-xs text-brand-300 font-bold">
                   {b.name[0]}
                 </div>
                 <div>
@@ -301,7 +294,7 @@ function DashboardMockup() {
                   {b.status === 'confirmed' ? 'مؤكد' : 'معلق'}
                 </span>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

@@ -1,4 +1,4 @@
-import type { FastifyRequest, FastifyReply, HookHandlerDoneFunction } from 'fastify'
+import type { FastifyRequest, FastifyReply } from 'fastify'
 
 export async function authMiddleware(
   req:   FastifyRequest,

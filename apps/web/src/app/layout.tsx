@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
-import localFont from 'next/font/local'
+import { Inter, IBM_Plex_Sans_Arabic } from 'next/font/google'
 import './globals.css'
 
 const inter = Inter({
@@ -9,14 +8,10 @@ const inter = Inter({
   display: 'swap',
 })
 
-// IBM Plex Sans Arabic for Arabic text
-const ibmPlexArabic = localFont({
-  src: [
-    { path: '../public/fonts/IBMPlexSansArabic-Regular.woff2',  weight: '400', style: 'normal' },
-    { path: '../public/fonts/IBMPlexSansArabic-Medium.woff2',   weight: '500', style: 'normal' },
-    { path: '../public/fonts/IBMPlexSansArabic-SemiBold.woff2', weight: '600', style: 'normal' },
-    { path: '../public/fonts/IBMPlexSansArabic-Bold.woff2',     weight: '700', style: 'normal' },
-  ],
+// IBM Plex Sans Arabic loaded directly from Google Fonts — no local files needed
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-arabic',
   display: 'swap',
 })

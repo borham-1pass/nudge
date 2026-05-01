@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify'
 import { authMiddleware } from '../middleware/auth'
-import { prisma } from '../server'
 
 export default async function tenantsRoutes(app: FastifyInstance) {
   // TODO: implement tenants CRUD

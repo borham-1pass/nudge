@@ -4,11 +4,7 @@ const nextConfig = {
   images: {
     domains: ['nudge-media.s3.me-south-1.amazonaws.com', 'cdn.nudge.app'],
   },
-  i18n: {
-    locales: ['ar', 'en'],
-    defaultLocale: 'ar',
-    localeDetection: true,
-  },
+  // i18n via next.config is Pages Router only — App Router sets dir="rtl" in layout.tsx
   async headers() {
     return [
       {

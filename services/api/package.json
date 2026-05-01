@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev":   "tsx watch src/server.ts",
-    "build": "tsc --project tsconfig.json",
-    "start": "node dist/server.js",
-    "lint":  "eslint src --ext .ts"
+    "dev":      "tsx watch src/server.ts",
+    "build":    "tsc --project tsconfig.json",
+    "start":    "node dist/server.js",
+    "lint":     "eslint src --ext .ts",
+    "postinstall": "prisma generate"
+  },
+  "prisma": {
+    "schema": "prisma/schema.prisma"
   },
   "dependencies": {
     "fastify":                    "^4.27.0",

@@ -25,7 +25,7 @@ export default async function authRoutes(app: FastifyInstance) {
         type: 'object',
         required: ['phone'],
         properties: {
-          phone:   { type: 'string', example: '+966501234567' },
+          phone:   { type: 'string', description: 'Saudi mobile e.g. +966501234567' },
           channel: { type: 'string', enum: ['whatsapp', 'sms'] },
         },
       },
