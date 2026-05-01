@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Player } from '@lottiefiles/react-lottie-player'
 import { useInView } from 'react-intersection-observer'
 import {
   Calendar, CreditCard, MessageCircle, BarChart3,
@@ -110,7 +109,7 @@ export default function FeaturesSection() {
 
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 1, y: 12 }}
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7 }}
           className="text-center mb-16"
@@ -150,7 +149,7 @@ export default function FeaturesSection() {
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 1, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
@@ -171,7 +170,7 @@ export default function FeaturesSection() {
                 {current.points.map((point, i) => (
                   <motion.li
                     key={i}
-                    initial={{ opacity: 0, x: 20 }}
+                    initial={{ opacity: 1, x: 10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: i * 0.08, duration: 0.4 }}
                     className="flex items-center gap-3 text-neutral-300"
@@ -253,7 +252,7 @@ function FeatureIllustration({ feature }: { feature: typeof features[0] }) {
         {messages.map((msg, i) => (
           <motion.div
             key={i}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 1, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.3, duration: 0.4 }}
             className={`flex ${msg.out ? 'justify-start' : 'justify-end'}`}

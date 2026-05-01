@@ -1,0 +1,777 @@
+// ============================================================
+// NUDGE — Complete Database Schema
+// PostgreSQL + Prisma ORM
+// Multi-tenant via tenant_id on every table + Row Level Security
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────
+
+enum TenantPlan {
+  STARTER
+  GROWTH
+  PRO
+  ENTERPRISE
+}
+
+enum TenantStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+enum UserRole {
+  SUPER_ADMIN   // Nudge platform admin
+  OWNER         // Business owner
+  MANAGER       // Branch/team manager
+  STAFF         // Regular employee
+  CLIENT        // End customer
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum MembershipStatus {
+  ACTIVE
+  FROZEN
+  EXPIRED
+  CANCELLED
+  PENDING_PAYMENT
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentMethod {
+  MADA
+  VISA
+  MASTERCARD
+  APPLE_PAY
+  STC_PAY
+  TAMARA
+  TABBY
+  CASH
+  BANK_TRANSFER
+}
+
+enum PaymentType {
+  BOOKING
+  MEMBERSHIP
+  MEMBERSHIP_RENEWAL
+  ADDON
+}
+
+enum ServiceType {
+  APPOINTMENT    // 1-on-1 session (e.g. personal training, haircut)
+  CLASS          // Group class (e.g. yoga, spinning)
+  PACKAGE        // Bundle of sessions
+}
+
+enum RecurrenceType {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum WhatsAppMessageType {
+  BOOKING_CONFIRMATION
+  BOOKING_REMINDER_24H
+  BOOKING_REMINDER_1H
+  BOOKING_CANCELLATION
+  MEMBERSHIP_WELCOME
+  MEMBERSHIP_EXPIRY_WARNING
+  MEMBERSHIP_EXPIRED
+  MEMBERSHIP_RENEWED
+  PAYMENT_RECEIPT
+  REVIEW_REQUEST
+  CUSTOM
+}
+
+enum WhatsAppStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum NotificationType {
+  BOOKING_NEW
+  BOOKING_CANCELLED
+  MEMBERSHIP_EXPIRING
+  PAYMENT_RECEIVED
+  PAYMENT_FAILED
+  NEW_CLIENT
+  REVIEW_RECEIVED
+}
+
+enum Vertical {
+  SPORTS_CLUB
+  SALON
+  CLINIC
+  YOGA_STUDIO
+  KIDS_ACADEMY
+  CAR_WASH
+  PHOTOGRAPHY
+  COWORKING
+  HOME_SERVICE
+  TAILOR
+  CONSULTING
+  PET_CARE
+  OTHER
+}
+
+// ─────────────────────────────────────────
+// TENANTS (Businesses)
+// ─────────────────────────────────────────
+
+model Tenant {
+  id            String       @id @default(cuid())
+  name          String
+  nameAr        String?      // Arabic name
+  slug          String       @unique // subdomain: slug.nudge.app
+  customDomain  String?      @unique
+  vertical      Vertical     @default(OTHER)
+  plan          TenantPlan   @default(STARTER)
+  status        TenantStatus @default(TRIAL)
+  trialEndsAt   DateTime?
+
+  // Branding
+  logoUrl       String?
+  coverUrl      String?
+  primaryColor  String?      @default("#4F46E5")
+  accentColor   String?      @default("#A3E635")
+  
+  // Contact & Location
+  phone         String?
+  email         String?
+  address       String?
+  addressAr     String?
+  city          String?
+  country       String       @default("SA")
+  timezone      String       @default("Asia/Riyadh")
+  locale        String       @default("ar")
+
+  // Saudi compliance
+  vatNumber     String?      // VAT registration number
+  crNumber      String?      // Commercial registration
+  zatcaPhase    Int          @default(1)
+
+  // Settings JSON
+  settings      Json         @default("{}")
+  // {
+  //   bookingLeadTime: 30,        // minutes before booking
+  //   cancellationPolicy: 24,     // hours before for free cancel
+  //   requireApproval: false,
+  //   whatsappEnabled: true,
+  //   reviewsEnabled: true,
+  //   maxAdvanceBookingDays: 30,
+  //   workingHours: { sun: {open:"09:00", close:"22:00"}, ... }
+  // }
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  // Relations
+  users                User[]
+  services             Service[]
+  staff                Staff[]
+  clients              Client[]
+  bookings             Booking[]
+  membershipPlans      MembershipPlan[]
+  memberships          Membership[]
+  payments             Payment[]
+  invoices             Invoice[]
+  whatsappMessages     WhatsAppMessage[]
+  notifications        Notification[]
+  reviews              Review[]
+  branches             Branch[]
+  discountCodes        DiscountCode[]
+  attendanceLogs       AttendanceLog[]
+
+  @@map("tenants")
+}
+
+// ─────────────────────────────────────────
+// BRANCHES (Multi-location support)
+// ─────────────────────────────────────────
+
+model Branch {
+  id         String   @id @default(cuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name       String
+  nameAr     String?
+  address    String?
+  phone      String?
+  isMain     Boolean  @default(false)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  staff      Staff[]
+  services   Service[]
+  bookings   Booking[]
+
+  @@map("branches")
+}
+
+// ─────────────────────────────────────────
+// USERS (Auth)
+// ─────────────────────────────────────────
+
+model User {
+  id          String    @id @default(cuid())
+  tenantId    String?   // null = super admin
+  tenant      Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  phone       String    @unique
+  email       String?
+  name        String?
+  nameAr      String?
+  avatarUrl   String?
+  role        UserRole  @default(CLIENT)
+  isActive    Boolean   @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  otpSessions OtpSession[]
+  staff       Staff?
+  client      Client?
+
+  @@map("users")
+}
+
+model OtpSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code      String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("otp_sessions")
+}
+
+// ─────────────────────────────────────────
+// STAFF
+// ─────────────────────────────────────────
+
+model Staff {
+  id           String    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branchId     String?
+  branch       Branch?   @relation(fields: [branchId], references: [id])
+  title        String?   // e.g. "Personal Trainer", "Hair Stylist"
+  titleAr      String?
+  bio          String?
+  bioAr        String?
+  avatarUrl    String?
+  isActive     Boolean   @default(true)
+  canTakeBookings Boolean @default(true)
+  color        String?   // Calendar color
+
+  // Working schedule
+  workSchedule Json?
+  // { mon: [{start:"09:00", end:"17:00"}], tue: [...], ... }
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  services     StaffService[]
+  bookings     Booking[]
+  schedules    Schedule[]
+
+  @@map("staff")
+}
+
+// ─────────────────────────────────────────
+// CLIENTS
+// ─────────────────────────────────────────
+
+model Client {
+  id            String    @id @default(cuid())
+  tenantId      String
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Profile
+  gender        String?   // M / F
+  dateOfBirth   DateTime?
+  notes         String?
+  tags          String[]  @default([])
+  
+  // Stats (denormalized for perf)
+  totalBookings    Int     @default(0)
+  totalSpent       Float   @default(0)
+  lastVisitAt      DateTime?
+  
+  // Marketing
+  source           String?  // how they found the business
+  referredBy       String?  // client id
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  bookings      Booking[]
+  memberships   Membership[]
+  payments      Payment[]
+  reviews       Review[]
+  attendanceLogs AttendanceLog[]
+  whatsappMessages WhatsAppMessage[]
+
+  @@map("clients")
+}
+
+// ─────────────────────────────────────────
+// SERVICES
+// ─────────────────────────────────────────
+
+model Service {
+  id            String      @id @default(cuid())
+  tenantId      String
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branchId      String?
+  branch        Branch?     @relation(fields: [branchId], references: [id])
+
+  name          String
+  nameAr        String?
+  description   String?
+  descriptionAr String?
+  imageUrl      String?
+  type          ServiceType @default(APPOINTMENT)
+  category      String?     // e.g. "Hair", "Nails", "Training"
+  categoryAr    String?
+
+  // Pricing
+  price         Float
+  priceAfterVat Float?      // computed: price * 1.15
+  currency      String      @default("SAR")
+  
+  // Timing
+  durationMins  Int         @default(60)
+  bufferMins    Int         @default(0)  // buffer after service
+  
+  // Capacity (for classes)
+  capacity      Int         @default(1)
+  
+  // Availability
+  isActive      Boolean     @default(true)
+  isOnline      Boolean     @default(true)  // show on booking site
+  advanceBookingDays Int    @default(30)
+  
+  // Display
+  sortOrder     Int         @default(0)
+  color         String?     // calendar color
+  
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  staffServices StaffService[]
+  schedules     Schedule[]
+  bookings      Booking[]
+
+  @@map("services")
+}
+
+model StaffService {
+  id        String  @id @default(cuid())
+  staffId   String
+  staff     Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, serviceId])
+  @@map("staff_services")
+}
+
+// ─────────────────────────────────────────
+// SCHEDULES (Recurring class slots)
+// ─────────────────────────────────────────
+
+model Schedule {
+  id             String         @id @default(cuid())
+  tenantId       String
+  serviceId      String
+  service        Service        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  staffId        String?
+  staff          Staff?         @relation(fields: [staffId], references: [id])
+
+  startTime      DateTime
+  endTime        DateTime
+  recurrence     RecurrenceType @default(NONE)
+  recurrenceEnd  DateTime?
+  
+  isActive       Boolean        @default(true)
+  
+  createdAt      DateTime       @default(now())
+
+  bookings       Booking[]
+
+  @@map("schedules")
+}
+
+// ─────────────────────────────────────────
+// BOOKINGS
+// ─────────────────────────────────────────
+
+model Booking {
+  id            String        @id @default(cuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branchId      String?
+  branch        Branch?       @relation(fields: [branchId], references: [id])
+
+  clientId      String
+  client        Client        @relation(fields: [clientId], references: [id])
+  serviceId     String
+  service       Service       @relation(fields: [serviceId], references: [id])
+  staffId       String?
+  staff         Staff?        @relation(fields: [staffId], references: [id])
+  scheduleId    String?
+  schedule      Schedule?     @relation(fields: [scheduleId], references: [id])
+  membershipId  String?
+  membership    Membership?   @relation(fields: [membershipId], references: [id])
+
+  // Timing
+  startTime     DateTime
+  endTime       DateTime
+  
+  // Status
+  status        BookingStatus @default(PENDING)
+  checkedInAt   DateTime?
+  completedAt   DateTime?
+  cancelledAt   DateTime?
+  cancelReason  String?
+  noShowAt      DateTime?
+  
+  // Pricing
+  price         Float
+  discountAmount Float        @default(0)
+  vatAmount     Float         @default(0)
+  totalAmount   Float
+  discountCodeId String?
+  
+  // Notes
+  clientNotes   String?
+  staffNotes    String?
+  
+  // Tracking
+  source        String?       // "website", "staff_app", "walk_in"
+  
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  payment       Payment?
+  review        Review?
+  attendanceLog AttendanceLog?
+
+  @@map("bookings")
+}
+
+// ─────────────────────────────────────────
+// MEMBERSHIP PLANS
+// ─────────────────────────────────────────
+
+model MembershipPlan {
+  id              String   @id @default(cuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  name            String
+  nameAr          String?
+  description     String?
+  descriptionAr   String?
+  
+  // Pricing
+  price           Float
+  currency        String   @default("SAR")
+  
+  // Duration
+  durationDays    Int      // 30 = monthly, 365 = annual
+  
+  // Sessions
+  sessionsLimit   Int?     // null = unlimited
+  
+  // Services included (null = all services)
+  serviceIds      String[] @default([])
+  
+  // Settings
+  canFreeze       Boolean  @default(true)
+  maxFreezeDays   Int      @default(30)
+  isActive        Boolean  @default(true)
+  isPublic        Boolean  @default(true)
+  
+  sortOrder       Int      @default(0)
+  color           String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  memberships     Membership[]
+
+  @@map("membership_plans")
+}
+
+model Membership {
+  id              String           @id @default(cuid())
+  tenantId        String
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId        String
+  client          Client           @relation(fields: [clientId], references: [id])
+  planId          String
+  plan            MembershipPlan   @relation(fields: [planId], references: [id])
+
+  status          MembershipStatus @default(ACTIVE)
+  
+  // Dates
+  startDate       DateTime
+  endDate         DateTime
+  
+  // Sessions
+  sessionsUsed    Int              @default(0)
+  sessionsLimit   Int?
+  
+  // Freeze
+  frozenAt        DateTime?
+  frozenUntil     DateTime?
+  freezeDaysUsed  Int              @default(0)
+  
+  // Auto-renewal
+  autoRenew       Boolean          @default(true)
+  
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  bookings        Booking[]
+  payments        Payment[]
+  attendanceLogs  AttendanceLog[]
+
+  @@map("memberships")
+}
+
+// ─────────────────────────────────────────
+// ATTENDANCE LOGS
+// ─────────────────────────────────────────
+
+model AttendanceLog {
+  id            String     @id @default(cuid())
+  tenantId      String
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId      String
+  client        Client     @relation(fields: [clientId], references: [id])
+  bookingId     String?    @unique
+  booking       Booking?   @relation(fields: [bookingId], references: [id])
+  membershipId  String?
+  membership    Membership? @relation(fields: [membershipId], references: [id])
+
+  checkedInAt   DateTime   @default(now())
+  checkedInBy   String?    // staff user id
+
+  @@map("attendance_logs")
+}
+
+// ─────────────────────────────────────────
+// PAYMENTS & INVOICES
+// ─────────────────────────────────────────
+
+model Payment {
+  id              String        @id @default(cuid())
+  tenantId        String
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId        String
+  client          Client        @relation(fields: [clientId], references: [id])
+  bookingId       String?       @unique
+  booking         Booking?      @relation(fields: [bookingId], references: [id])
+  membershipId    String?
+  membership      Membership?   @relation(fields: [membershipId], references: [id])
+
+  type            PaymentType
+  method          PaymentMethod
+  status          PaymentStatus @default(PENDING)
+
+  // Amounts
+  subtotal        Float
+  discountAmount  Float         @default(0)
+  vatAmount       Float         @default(0)
+  totalAmount     Float
+  currency        String        @default("SAR")
+
+  // Gateway
+  gatewayRef      String?       // Moyasar payment ID
+  gatewayResponse Json?
+
+  // Refund
+  refundedAmount  Float         @default(0)
+  refundedAt      DateTime?
+  refundReason    String?
+
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  invoice         Invoice?
+
+  @@map("payments")
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  paymentId     String   @unique
+  payment       Payment  @relation(fields: [paymentId], references: [id])
+
+  invoiceNumber String   @unique  // e.g. INV-2026-00001
+  issueDate     DateTime @default(now())
+  dueDate       DateTime?
+
+  // ZATCA compliance
+  qrCode        String?  // Base64 TLV QR
+  zatcaHash     String?
+  
+  pdfUrl        String?
+  
+  createdAt     DateTime @default(now())
+
+  @@map("invoices")
+}
+
+model DiscountCode {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  code          String
+  discountType  String   // "percentage" | "fixed"
+  discountValue Float
+  maxUses       Int?
+  usedCount     Int      @default(0)
+  expiresAt     DateTime?
+  isActive      Boolean  @default(true)
+  
+  createdAt     DateTime @default(now())
+
+  @@unique([tenantId, code])
+  @@map("discount_codes")
+}
+
+// ─────────────────────────────────────────
+// WHATSAPP AUTOMATION
+// ─────────────────────────────────────────
+
+model WhatsAppTemplate {
+  id         String              @id @default(cuid())
+  tenantId   String?             // null = global template
+  type       WhatsAppMessageType
+  name       String
+  bodyAr     String              // Arabic template
+  bodyEn     String?             // English template
+  variables  String[]            // e.g. ["client_name", "booking_time", "service_name"]
+  isActive   Boolean             @default(true)
+  createdAt  DateTime            @default(now())
+
+  messages   WhatsAppMessage[]
+
+  @@map("whatsapp_templates")
+}
+
+model WhatsAppMessage {
+  id          String              @id @default(cuid())
+  tenantId    String
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId    String
+  client      Client              @relation(fields: [clientId], references: [id])
+  templateId  String?
+  template    WhatsAppTemplate?   @relation(fields: [templateId], references: [id])
+
+  type        WhatsAppMessageType
+  phone       String
+  body        String
+  status      WhatsAppStatus      @default(QUEUED)
+  
+  waMessageId String?             // Meta message ID
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  readAt      DateTime?
+  failedAt    DateTime?
+  failReason  String?
+  
+  scheduledFor DateTime?
+  
+  createdAt   DateTime            @default(now())
+
+  @@map("whatsapp_messages")
+}
+
+// ─────────────────────────────────────────
+// REVIEWS
+// ─────────────────────────────────────────
+
+model Review {
+  id         String   @id @default(cuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId   String
+  client     Client   @relation(fields: [clientId], references: [id])
+  bookingId  String?  @unique
+  booking    Booking? @relation(fields: [bookingId], references: [id])
+
+  rating     Int      // 1-5
+  comment    String?
+  isPublic   Boolean  @default(true)
+  
+  createdAt  DateTime @default(now())
+
+  @@map("reviews")
+}
+
+// ─────────────────────────────────────────
+// NOTIFICATIONS (In-app)
+// ─────────────────────────────────────────
+
+model Notification {
+  id         String           @id @default(cuid())
+  tenantId   String
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId     String
+  type       NotificationType
+  title      String
+  titleAr    String?
+  body       String
+  bodyAr     String?
+  data       Json?            // extra context
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@map("notifications")
+}

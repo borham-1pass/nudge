@@ -32,6 +32,7 @@ class NudgeColors {
   static const neutral50  = Color(0xFFF8F9FC);
   static const neutral100 = Color(0xFFF1F3F9);
   static const neutral200 = Color(0xFFE2E6F0);
+  static const neutral300 = Color(0xFFBFC5D4);
   static const neutral400 = Color(0xFF9AA1B4);
   static const neutral500 = Color(0xFF6B7385);
   static const neutral600 = Color(0xFF4A5168);
